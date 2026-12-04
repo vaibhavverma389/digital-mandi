@@ -5,6 +5,10 @@ exports.placeBid = async (req, res) => {
   try {
     const { crop_id, bid_amount } = req.body;
 
+    if (!bid_amount || Number(bid_amount) <= 0) {
+      return res.status(400).json({ message: 'Please provide a valid positive bid amount' });
+    }
+
     const crop = await Crop.findById(crop_id);
     if (!crop) {
       return res.status(404).json({ message: 'Crop not found' });
@@ -17,7 +21,7 @@ exports.placeBid = async (req, res) => {
     const newBid = new Bid({
       crop_id,
       trader_id: req.user.id,
-      bid_amount
+      bid_amount: Number(bid_amount)
     });
 
     const bid = await newBid.save();
@@ -54,7 +58,8 @@ exports.getFarmerBids = async (req, res) => {
     const cropIds = crops.map(c => c._id);
     const bids = await Bid.find({ crop_id: { $in: cropIds } })
       .populate('trader_id', ['name', 'phone', 'email'])
-      .populate('crop_id', ['type']);
+      .populate('crop_id', ['type'])
+      .sort({ createdAt: -1 });
     res.json(bids);
   } catch (err) {
     console.error(err.message);
@@ -72,7 +77,8 @@ exports.getTraderBids = async (req, res) => {
           path: 'farmer_id',
           select: ['name', 'phone', 'email']
         }
-      });
+      })
+      .sort({ createdAt: -1 });
     res.json(bids);
   } catch (err) {
     console.error(err.message);
@@ -83,6 +89,10 @@ exports.getTraderBids = async (req, res) => {
 exports.updateBidStatus = async (req, res) => {
   try {
     const { status } = req.body;
+    if (!['accepted', 'rejected'].includes(status)) {
+      return res.status(400).json({ message: 'Invalid bid status' });
+    }
+
     let bid = await Bid.findById(req.params.id);
 
     if (!bid) {
@@ -90,8 +100,16 @@ exports.updateBidStatus = async (req, res) => {
     }
 
     const crop = await Crop.findById(bid.crop_id);
+    if (!crop) {
+      return res.status(404).json({ message: 'Associated crop not found' });
+    }
+
     if (crop.farmer_id.toString() !== req.user.id) {
-       return res.status(403).json({ message: 'Not authorized to update this bid' });
+      return res.status(403).json({ message: 'Not authorized to update this bid' });
+    }
+
+    if (bid.status !== 'pending') {
+      return res.status(400).json({ message: 'Bid has already been processed' });
     }
 
     bid.status = status;
