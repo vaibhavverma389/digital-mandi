@@ -61,7 +61,7 @@ In conventional agricultural trade, smallholder farmers often face high middlema
               │                   │                    │
               ▼                   ▼                    ▼
      ┌─────────────────┐ ┌─────────────────┐ ┌───────────────────┐
-     │ MongoDB Atlas   │ │ ImageKit CDN    │ │ Python AI Engine  │
+     │ MongoDB Atlas   │ │ ImageKit CDN    │ │ Node.js AI Engine │
      │ Users, Crops,   │ │ Optimized Cloud │ │ Gemini 1.5 API +  │
      │ Bids Collections│ │ Image Hosting   │ │ Heuristic Fallback│
      └─────────────────┘ └─────────────────┘ └───────────────────┘
@@ -85,7 +85,7 @@ In conventional agricultural trade, smallholder farmers often face high middlema
 * **Deal Completion:** Instantly unlock farmer contact details once a bid is accepted to finalize logistics and payment.
 
 ### 🤖 AI Engine
-* **Dual-Tier AI Pipeline:** Uses Python micro-processes powered by Google Gemini 1.5 Flash via REST endpoints.
+* **Dual-Tier AI Pipeline:** Uses native Node.js AI modules powered by Google Gemini 1.5 Flash via REST endpoints.
 * **Fault-Tolerant Heuristic Fallback:** If API limits or connectivity issues occur, built-in algorithmic pricing (volatility + volume discount calculation) and simulated inspection engines maintain 100% operational uptime.
 
 ---
@@ -103,7 +103,7 @@ In conventional agricultural trade, smallholder farmers often face high middlema
 * **Database:** MongoDB, Mongoose 9 (ODM)
 * **Authentication:** JSON Web Tokens (JWT), Bcrypt.js password hashing
 * **File Processing & Media:** Multer (Memory Storage), ImageKit SDK
-* **AI Subsystem:** Python 3 (`child_process.spawn`), Google Gemini 1.5 Flash API
+* **AI Subsystem:** Native Node.js (`@google/genai` SDK), Google Gemini API
 
 ---
 
@@ -162,7 +162,6 @@ In conventional agricultural trade, smallholder farmers often face high middlema
 ### Prerequisites
 * [Node.js](https://nodejs.org/) (v18 or higher recommended)
 * [MongoDB](https://www.mongodb.com/) (Local instance or MongoDB Atlas URI)
-* [Python 3.x](https://www.python.org/) (for AI execution scripts)
 
 ---
 
@@ -236,10 +235,11 @@ In conventional agricultural trade, smallholder farmers often face high middlema
 digital-mandi/
 ├── backend/
 │   ├── ai/
-│   │   ├── price_predictor.py     # Gemini & heuristic crop pricing logic
-│   │   └── quality_checker.py     # Gemini quality grading script
+│   │   ├── geminiClient.js        # Gemini REST client helper
+│   │   ├── pricePredictor.js      # Gemini & heuristic crop pricing logic
+│   │   └── qualityChecker.js      # Gemini quality grading module
 │   ├── controllers/
-│   │   ├── aiController.js        # Child process execution bridge
+│   │   ├── aiController.js        # AI quality & price endpoints
 │   │   ├── authController.js      # JWT registration and login
 │   │   ├── bidController.js       # Bidding lifecycle & deal closure
 │   │   └── cropController.js      # Crop CRUD & ImageKit integration
