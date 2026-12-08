@@ -22,4 +22,7 @@ const bidSchema = new mongoose.Schema({
   },
 }, { timestamps: true });
 
+bidSchema.index({ crop_id: 1, status: 1, createdAt: -1 });
+bidSchema.index({ trader_id: 1, createdAt: -1 });
+
 module.exports = mongoose.model('Bid', bidSchema);
