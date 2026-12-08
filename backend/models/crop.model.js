@@ -36,4 +36,7 @@ const cropSchema = new mongoose.Schema({
   },
 }, { timestamps: true });
 
+cropSchema.index({ status: 1, createdAt: -1 });
+cropSchema.index({ farmer_id: 1, createdAt: -1 });
+
 module.exports = mongoose.model('Crop', cropSchema);
