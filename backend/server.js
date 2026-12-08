@@ -15,6 +15,39 @@ if (missingEnv.length > 0) {
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+let dbConnectPromise = null;
+
+async function connectToDatabase() {
+  if (mongoose.connection.readyState === 1) {
+    return mongoose.connection;
+  }
+
+  if (!dbConnectPromise) {
+    dbConnectPromise = mongoose
+      .connect(process.env.MONGO_URI)
+      .then((conn) => {
+        console.log('MongoDB connected successfully');
+        return conn;
+      })
+      .catch((err) => {
+        dbConnectPromise = null;
+        throw err;
+      });
+  }
+
+  return dbConnectPromise;
+}
+
+async function ensureDbConnected(req, res, next) {
+  try {
+    await connectToDatabase();
+    return next();
+  } catch (err) {
+    console.error('MongoDB connection error:', err.message);
+    return res.status(503).json({ message: 'Database connection unavailable' });
+  }
+}
+
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
 
@@ -65,19 +98,25 @@ const authLimiter = createRateLimiter({
 app.use('/api', apiLimiter);
 
 // Health check endpoint
-app.get('/api/health', (req, res) => {
+app.get('/api/health', async (req, res) => {
+  try {
+    await connectToDatabase();
+  } catch (err) {
+    console.error('Health check DB error:', err.message);
+  }
+
   const dbReady = mongoose.connection.readyState === 1;
-  res.status(dbReady ? 200 : 503).json({
+  return res.status(dbReady ? 200 : 503).json({
     status: dbReady ? 'ok' : 'degraded',
     db: dbReady ? 'connected' : 'disconnected',
     uptime: Math.round(process.uptime()),
   });
 });
 
-app.use('/api/auth', authLimiter, require('./routes/auth.routes'));
-app.use('/api/crops', require('./routes/crops.routes'));
-app.use('/api/bids', require('./routes/bids.routes'));
-app.use('/api/ai', require('./routes/ai.routes'));
+app.use('/api/auth', authLimiter, ensureDbConnected, require('./routes/auth.routes'));
+app.use('/api/crops', ensureDbConnected, require('./routes/crops.routes'));
+app.use('/api/bids', ensureDbConnected, require('./routes/bids.routes'));
+app.use('/api/ai', ensureDbConnected, require('./routes/ai.routes'));
 
 // 404 handler for unknown routes
 app.use((req, res) => {
@@ -114,9 +153,7 @@ let server;
 
 async function startServer() {
   try {
-    await mongoose.connect(process.env.MONGO_URI);
-    console.log('MongoDB connected successfully');
-
+    await connectToDatabase();
     server = app.listen(PORT, () => {
       console.log(`Server is running on port ${PORT}`);
     });
